@@ -123,8 +123,8 @@ Limits: Instagram allows about 50 API posts per 24 hours. Reels are uploaded dir
 | Want longer or shorter reels | `min_clip_seconds` / `max_clip_seconds` in `config.toml` |
 
 Everything secret is kept out of git: API credentials live in `.env` (or system environment variables),
-and the YouTube login token in the `secrets\` folder. `config.toml`, `.env`, `secrets\` and `output\` are
-all in `.gitignore`. Don't share or commit those files.
+and the YouTube login token in the `secrets\` folder. `.env`, `secrets\` and `output\` are in
+`.gitignore`. `config.toml` holds no secrets (credentials are never read from it), so it is safe to commit.
 
 ## 6. Copyright note
 

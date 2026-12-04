@@ -22,10 +22,6 @@ client_secret*.json
 *.key
 cookies*.txt
 
-# Local config (generated from the template in src/config.rs on first run;
-# may contain machine-specific settings)
-config.toml
-
 # ---- Scratch / notes ----
 tmp-*/
 

@@ -76,7 +76,11 @@ pub struct ToolsConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct YoutubeConfig {
+    /// Secret: only from env var YOUTUBE_CLIENT_ID (or .env), never from config.toml.
+    #[serde(skip)]
     pub client_id: String,
+    /// Secret: only from env var YOUTUBE_CLIENT_SECRET (or .env), never from config.toml.
+    #[serde(skip)]
     pub client_secret: String,
     pub privacy_status: String,
     pub category_id: String,
@@ -87,7 +91,11 @@ pub struct YoutubeConfig {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 pub struct InstagramConfig {
+    /// Secret: only from env var INSTAGRAM_USER_ID (or .env), never from config.toml.
+    #[serde(skip)]
     pub ig_user_id: String,
+    /// Secret: only from env var INSTAGRAM_ACCESS_TOKEN (or .env), never from config.toml.
+    #[serde(skip)]
     pub access_token: String,
     pub graph_version: String,
     pub share_to_feed: bool,
@@ -230,9 +238,7 @@ preferred_languages = ["en"]
 
 [youtube]
 # See SETUP.md -> "YouTube auto-upload"
-# Prefer putting secrets in .env (YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET) instead of here.
-client_id = ""
-client_secret = ""
+# Credentials are NOT read from this file: set YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET in .env
 privacy_status = "public"      # "public", "unlisted" or "private"
 category_id = "22"             # 22 = People & Blogs, 27 = Education, 24 = Entertainment
 add_shorts_tag = true
@@ -240,9 +246,7 @@ credit_source = true           # adds "Source: <original video>" to the descript
 
 [instagram]
 # See SETUP.md -> "Instagram auto-upload"
-# Prefer putting secrets in .env (INSTAGRAM_USER_ID / INSTAGRAM_ACCESS_TOKEN) instead of here.
-ig_user_id = ""
-access_token = ""
+# Credentials are NOT read from this file: set INSTAGRAM_USER_ID / INSTAGRAM_ACCESS_TOKEN in .env
 graph_version = "v23.0"
 share_to_feed = true
 "#;
@@ -262,8 +266,8 @@ pub fn load() -> Result<Config> {
 /// Local file with secrets as KEY=VALUE lines. Never committed (see .gitignore / .env.example).
 pub const ENV_FILE: &str = ".env";
 
-/// Environment variable -> secret config field. Values from the environment (or `.env`)
-/// override whatever is in config.toml, so secrets never need to live in that file.
+/// Environment variable -> secret config field. Secrets are only ever read from the
+/// environment (or `.env`), never from config.toml, so config.toml is safe to commit.
 const SECRET_ENV_VARS: &[&str] = &[
     "YOUTUBE_CLIENT_ID",
     "YOUTUBE_CLIENT_SECRET",

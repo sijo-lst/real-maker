@@ -1,0 +1,54 @@
+# ===== Reel Maker settings =====
+# Edit this file with Notepad. Changes apply to the next job / upload (port needs a restart).
+
+port = 8787
+output_dir = "output"          # where reels are saved
+clip_count = 5                # default number of reels per video
+min_clip_seconds = 20
+max_clip_seconds = 60
+
+[ai]
+provider = "claude"            # "claude" (uses your Claude Code subscription), "ollama" (offline), or "auto"
+claude_command = "claude"
+claude_model = ""              # empty = Claude Code default. e.g. "sonnet" or "opus"
+ollama_url = "http://localhost:11434"
+ollama_model = "qwen2.5:14b"   # run:  ollama pull qwen2.5:14b
+ollama_num_ctx = 32768
+timeout_secs = 900
+
+[video]
+layout = "crop"                # "crop" (fill screen, cut sides) or "blur" (full frame on blurred background)
+captions = true
+caption_uppercase = true
+caption_words_per_line = 3
+caption_font = "Arial"
+caption_font_size = 84
+crf = 20                       # quality: lower = better/bigger (18-24)
+
+[download]
+mode = "sections"              # "sections" = only download the reel parts (saves data), "full" = whole video
+max_height = 1080              # max source resolution: 360, 480, 720, 1080, 1440, 2160
+rate_limit = ""                # speed cap, e.g. "500K", "2M" (MB/s). Empty = unlimited
+concurrent_fragments = 1       # parallel connections (1 = gentle on your network, 4-8 = faster)
+retries = 10
+keep_source = true             # keep downloaded source video after making reels
+
+[tools]
+yt_dlp = "yt-dlp"
+ffmpeg = "ffmpeg"
+yt_dlp_extra_args = []         # e.g. ["--cookies-from-browser", "chrome"] if YouTube blocks downloads
+preferred_languages = ["en"]
+
+[youtube]
+# See SETUP.md -> "YouTube auto-upload"
+# Credentials are NOT read from this file: set YOUTUBE_CLIENT_ID / YOUTUBE_CLIENT_SECRET in .env
+privacy_status = "public"      # "public", "unlisted" or "private"
+category_id = "22"             # 22 = People & Blogs, 27 = Education, 24 = Entertainment
+add_shorts_tag = true
+credit_source = true           # adds "Source: <original video>" to the description
+
+[instagram]
+# See SETUP.md -> "Instagram auto-upload"
+# Credentials are NOT read from this file: set INSTAGRAM_USER_ID / INSTAGRAM_ACCESS_TOKEN in .env
+graph_version = "v23.0"
+share_to_feed = true

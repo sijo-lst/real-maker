@@ -1,0 +1,131 @@
+name: Release
+
+# Push a version tag to publish ready-to-run downloads:
+#   git tag v0.1.0 && git push origin v0.1.0
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build and publish, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: windows-x64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            exe: reelmaker.exe
+          - name: linux-x64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-gnu
+            exe: reelmaker
+          - name: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            exe: reelmaker
+          - name: macos-x64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            exe: reelmaker
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Install Linux build deps
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y pkg-config libssl-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+
+      - name: Build
+        run: cargo build --locked --release --target ${{ matrix.target }}
+
+      # Only explicitly listed files are packaged: never .env, secrets/ or output/.
+      - name: Package
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG="reelmaker-${TAG}-${{ matrix.name }}"
+          mkdir -p "dist/$PKG"
+          cp "target/${{ matrix.target }}/release/${{ matrix.exe }}" "dist/$PKG/"
+          cp config.toml .env.example README.md SETUP.md LICENSE "dist/$PKG/"
+          if [ "${{ runner.os }}" = "Windows" ]; then
+            cp "packaging/windows/Start Reel Maker.bat" "dist/$PKG/"
+            (cd dist && 7z a -tzip "$PKG.zip" "$PKG" > /dev/null)
+            echo "ASSET=dist/$PKG.zip" >> "$GITHUB_ENV"
+          else
+            cp packaging/unix/start.sh "dist/$PKG/"
+            chmod +x "dist/$PKG/start.sh" "dist/$PKG/${{ matrix.exe }}"
+            tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
+            echo "ASSET=dist/$PKG.tar.gz" >> "$GITHUB_ENV"
+          fi
+
+      - name: Checksum
+        shell: bash
+        run: |
+          if command -v sha256sum >/dev/null; then sha256sum "$ASSET" > "$ASSET.sha256"
+          else shasum -a 256 "$ASSET" > "$ASSET.sha256"; fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            ${{ env.ASSET }}
+            ${{ env.ASSET }}.sha256
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Reel Maker ${{ env.TAG }}
+          generate_release_notes: true
+          files: dist/*
+          body: |
+            ## Download & run
+
+            | Your computer | Download |
+            |---|---|
+            | Windows 10/11 (64-bit) | `reelmaker-${{ env.TAG }}-windows-x64.zip` |
+            | macOS Apple Silicon (M1/M2/M3/M4) | `reelmaker-${{ env.TAG }}-macos-arm64.tar.gz` |
+            | macOS Intel | `reelmaker-${{ env.TAG }}-macos-x64.tar.gz` |
+            | Linux (64-bit) | `reelmaker-${{ env.TAG }}-linux-x64.tar.gz` |
+
+            1. Install the prerequisites: **ffmpeg**, **yt-dlp**, and **Claude Code** or **Ollama**. See the README's *Requirements* section.
+            2. Extract the archive anywhere.
+            3. **Windows:** double-click `Start Reel Maker.bat`. **macOS/Linux:** run `./start.sh`.
+            4. Your browser opens at http://127.0.0.1:8787.
+
+            For uploads, copy `.env.example` to `.env` and add your credentials. Full guide: README.md in the archive.
+
+            > macOS: the binary isn't notarized. If it's blocked, run `xattr -dr com.apple.quarantine .` inside the extracted folder.

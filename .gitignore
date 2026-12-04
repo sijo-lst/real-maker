@@ -35,3 +35,6 @@ tmp-*/
 Thumbs.db
 desktop.ini
 .DS_Store
+
+# ---- Keep CI/CD pipelines (overrides a global ".*/" ignore) ----
+!.github/

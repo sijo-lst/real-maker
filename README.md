@@ -8,9 +8,13 @@ Paste a link and describe your channel. Reel Maker finds the moments most likely
 
 Runs entirely on your own computer. There are no servers, no hosting and no paid APIs beyond what you already have.
 
+[![CI](https://github.com/sijo-lst/real-maker/actions/workflows/ci.yml/badge.svg)](https://github.com/sijo-lst/real-maker/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/sijo-lst/real-maker?sort=semver)](https://github.com/sijo-lst/real-maker/releases/latest)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 ![Rust](https://img.shields.io/badge/built%20with-Rust-orange?logo=rust)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+
+**[⬇ Download the latest release](https://github.com/sijo-lst/real-maker/releases/latest)**: no Rust or build tools needed.
 
 </div>
 
@@ -89,7 +93,7 @@ flowchart LR
 
 | Tool | Why | Install |
 |---|---|---|
-| **Rust** (stable, 2021 edition) | Builds the app | <https://rustup.rs> |
+| **Rust** (stable, 2021 edition) | Only if you build from source; release downloads don't need it | <https://rustup.rs> |
 | **ffmpeg** | Cuts and renders reels | Windows: `winget install Gyan.FFmpeg` · macOS: `brew install ffmpeg` · Linux: `sudo apt install ffmpeg` |
 | **yt-dlp** | Downloads captions and video | Windows: `winget install yt-dlp.yt-dlp` · macOS: `brew install yt-dlp` · Linux/any: `pip install -U yt-dlp` |
 | **An AI brain** (one of these) | Picks the clips | **Claude Code**: <https://claude.com/claude-code>, then run `claude` once to log in · **Ollama**: <https://ollama.com>, then `ollama pull qwen2.5:14b` |
@@ -111,14 +115,39 @@ claude --version      # or: ollama --version
 
 ## 🚀 Quick start
 
-### 1. Get the code
+### Option A: download a ready-to-run release *(easiest)*
+
+1. Install the [requirements](#-requirements): **ffmpeg**, **yt-dlp**, and **Claude Code** or **Ollama**. You don't need Rust.
+2. Download the archive for your computer from the **[latest release](https://github.com/sijo-lst/real-maker/releases/latest)**:
+
+   | Your computer | File |
+   |---|---|
+   | Windows 10/11 (64-bit) | `reelmaker-<version>-windows-x64.zip` |
+   | macOS Apple Silicon (M1/M2/M3/M4) | `reelmaker-<version>-macos-arm64.tar.gz` |
+   | macOS Intel | `reelmaker-<version>-macos-x64.tar.gz` |
+   | Linux (64-bit) | `reelmaker-<version>-linux-x64.tar.gz` |
+
+3. Extract it anywhere, for example your Desktop.
+4. Start it:
+   - **Windows:** double-click **`Start Reel Maker.bat`**. If SmartScreen warns you, click *More info → Run anyway*.
+   - **macOS / Linux:** open a terminal in the folder and run `./start.sh`.
+     On macOS, if it's blocked because it isn't notarized, run `xattr -dr com.apple.quarantine .` in the folder first.
+5. Your browser opens at **<http://127.0.0.1:8787>**. Continue at [Make your first reels](#make-your-first-reels).
+
+Each archive contains the app, `config.toml`, `.env.example`, a launcher, and this README. A `.sha256` checksum file is published next to every archive.
+
+The launcher warns you if `ffmpeg` or `yt-dlp` can't be found.
+
+### Option B: build from source
+
+#### 1. Get the code
 
 ```bash
 git clone https://github.com/sijo-lst/real-maker.git
 cd real-maker
 ```
 
-### 2. (Optional) add your upload credentials
+#### 2. (Optional) add your upload credentials
 
 Only needed if you want to post to YouTube or Instagram from the app. Making reels works without it.
 
@@ -128,7 +157,7 @@ cp .env.example .env      # Windows: copy .env.example .env
 
 Then fill in the values. See [YouTube setup](#-youtube-auto-upload-setup) and [Instagram setup](#-instagram-auto-upload-setup).
 
-### 3. Run it
+#### 3. Run it
 
 **Windows:** double-click **`Start Reel Maker.bat`**. The first run builds the app, which takes a few minutes once. After that it starts instantly.
 
@@ -140,7 +169,7 @@ cargo run --release
 
 A terminal window stays open (that's the app) and your browser opens at **<http://127.0.0.1:8787>**.
 
-### 4. Make your first reels
+### Make your first reels
 
 1. Paste a YouTube link and click **Check video**.
 2. Describe your **channel goal** in a sentence or two (at least 10 characters): niche, audience and tone. It's remembered for next time.
@@ -542,7 +571,9 @@ curl -X POST http://127.0.0.1:8787/api/jobs \
 ├── web/index.html       the single-page web UI (embedded in the binary)
 ├── config.toml          settings (no secrets)
 ├── .env.example         template for credentials → copy to .env
-├── Start Reel Maker.bat Windows one-click launcher
+├── Start Reel Maker.bat Windows one-click launcher (builds from source on first run)
+├── packaging/           launchers shipped inside release archives
+├── .github/workflows/   CI and release pipelines
 ├── SETUP.md             short non-technical setup guide
 └── Cargo.toml
 ```
@@ -561,6 +592,13 @@ cargo fmt                # formatting
 
 - `web/index.html` is embedded into the binary at compile time, so **rebuild after editing it**.
 - The app always works from the folder that contains `config.toml` or `Cargo.toml`, so you can launch the binary from anywhere.
+- **CI** (`.github/workflows/ci.yml`) builds and tests on Windows, macOS and Linux for every push to `main` and every pull request.
+- **Releases** (`.github/workflows/release.yml`): bump `version` in `Cargo.toml`, commit, then push a tag:
+  ```bash
+  git tag v0.1.0
+  git push origin v0.1.0
+  ```
+  GitHub Actions builds Windows x64, Linux x64, macOS arm64 and macOS x64 archives with SHA-256 checksums and publishes them as a GitHub Release. You can re-run it for an existing tag from **Actions → Release → Run workflow**.
 - Contributions are welcome. Please open an issue first for larger changes, and never commit `.env`, `secrets/` or `output/`.
 
 ---

@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Maker</title>
+<style>
+  :root {
+    --bg: #0d0f14; --panel: #151821; --panel2: #1c2030; --panel3: #232838; --line: #2a3042;
+    --text: #e9eaf0; --muted: #9399a8; --faint: #6b7183;
+    --accent: #ff5a5f; --accent-soft: #ff5a5f22; --gold: #ffb347; --blue: #7cb7ff;
+    --ok: #3ecf8e; --warn: #f5a524; --err: #ff6b6b; --yt: #ff0033;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  a { color: var(--blue); }
+  code { background: var(--panel2); padding: 1px 6px; border-radius: 5px; font-size: 12.5px; }
+
+  /* ---------- top bar ---------- */
+  header { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 22px; padding: 0 24px; height: 60px; background: #0d0f14ee; backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .brand { font-size: 19px; font-weight: 700; white-space: nowrap; }
+  .brand span { color: var(--accent); }
+  nav { display: flex; gap: 4px; height: 100%; }
+  nav button { background: none; border: 0; color: var(--muted); font: inherit; font-weight: 600; padding: 0 14px; cursor: pointer; border-bottom: 2px solid transparent; border-radius: 0; height: 100%; }
+  nav button:hover { color: var(--text); filter: none; }
+  nav button.active { color: var(--text); border-bottom-color: var(--accent); }
+  .chips { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .chip { font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .chip.ok { color: var(--ok); border-color: #2c5b48; }
+  .chip.warn { color: var(--warn); border-color: #5c4a22; }
+  a.chip:hover { border-color: var(--accent); }
+
+  /* ---------- layout ---------- */
+  .page { display: none; }
+  .page.active { display: block; }
+  .layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); min-height: calc(100vh - 60px); }
+  aside { border-right: 1px solid var(--line); padding: 18px 14px; }
+  aside h3, .section-title { font-size: 11.5px; text-transform: uppercase; letter-spacing: 1.1px; color: var(--faint); margin: 0 0 10px; font-weight: 700; }
+  .hist { padding: 9px 11px; border-radius: 9px; margin-bottom: 3px; font-size: 13.5px; cursor: pointer; border: 1px solid transparent; }
+  .hist:hover { background: var(--panel); }
+  .hist.active { background: var(--panel2); border-color: var(--line); }
+  .hist small { display: block; color: var(--faint); font-size: 11.5px; margin-top: 2px; }
+  .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: middle; background: var(--faint); }
+  .dot.done { background: var(--ok); } .dot.running { background: var(--gold); } .dot.error, .dot.interrupted { background: var(--err); }
+  main { padding: 24px; max-width: 1280px; width: 100%; }
+  .narrow { max-width: 900px; margin: 0 auto; padding: 24px; }
+
+  /* ---------- cards & forms ---------- */
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 20px; }
+  .card h2 { margin: 0 0 4px; font-size: 18px; }
+  .card .sub { color: var(--muted); font-size: 13.5px; margin: 0 0 14px; }
+  label.f { display: block; font-weight: 600; margin: 14px 0 6px; font-size: 13.5px; }
+  label.f small, .hint { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+  .hint { margin-top: 5px; }
+  input[type=text], input[type=number], textarea, select {
+    width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; font: inherit;
+  }
+  textarea { min-height: 84px; resize: vertical; }
+  input:focus, textarea:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+  .urlrow { display: flex; gap: 10px; }
+  .urlrow input { flex: 1; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 16px; }
+  .grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 16px; }
+  .checks { display: flex; gap: 22px; margin-top: 16px; flex-wrap: wrap; }
+  .check { display: flex; gap: 9px; align-items: flex-start; font-weight: 500; font-size: 14px; cursor: pointer; }
+  .check input { margin-top: 4px; accent-color: var(--accent); }
+  .check small { display: block; color: var(--muted); font-weight: 400; font-size: 12.5px; }
+  button { background: var(--accent); color: white; border: 0; border-radius: 10px; padding: 11px 20px; font: inherit; font-weight: 600; cursor: pointer; white-space: nowrap; }
+  button:hover { filter: brightness(1.08); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.ghost, a.btn { background: var(--panel2); border: 1px solid var(--line); color: var(--text); padding: 7px 12px; font-weight: 500; font-size: 13px; text-decoration: none; display: inline-block; border-radius: 10px; }
+  button.ghost:hover, a.btn:hover { border-color: var(--muted); }
+  button.yt { background: var(--yt); padding: 7px 12px; font-size: 13px; }
+  button.ig { background: linear-gradient(45deg, #f09433, #dc2743, #bc1888); padding: 7px 12px; font-size: 13px; }
+  .go { margin-top: 20px; display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+  .msg { font-size: 13.5px; }
+  .msg.err, .err { color: var(--err); }
+  .msg.ok { color: var(--ok); }
+  .muted { color: var(--muted); }
+
+  /* segmented control */
+  .seg { display: inline-flex; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; width: 100%; }
+  .seg button { flex: 1; background: none; color: var(--muted); padding: 7px 10px; font-weight: 600; font-size: 13px; border-radius: 7px; }
+  .seg button.on { background: var(--panel3); color: var(--text); }
+
+  /* video preview */
+  .preview { display: none; gap: 14px; align-items: center; margin-top: 14px; padding: 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 12px; }
+  .preview.show { display: flex; }
+  .preview img { width: 132px; aspect-ratio: 16/9; object-fit: cover; border-radius: 8px; background: #000; flex-shrink: 0; }
+  .preview .t { font-weight: 600; line-height: 1.35; }
+  .preview .m { color: var(--muted); font-size: 13px; margin-top: 3px; }
+  .badge { display: inline-block; font-size: 11.5px; padding: 1px 8px; border-radius: 999px; margin-left: 4px; background: var(--panel3); color: var(--muted); }
+  .badge.ok { color: var(--ok); } .badge.warn { color: var(--warn); }
+
+  /* data estimate */
+  .estimate { display: flex; gap: 10px; align-items: center; margin-top: 14px; padding: 10px 14px; background: #3ecf8e12; border: 1px solid #2c5b48; border-radius: 10px; font-size: 13.5px; }
+  .estimate b { color: var(--ok); }
+  .estimate.hide { display: none; }
+
+  /* format picker */
+  .formats { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; margin-top: 8px; }
+  .fmt { border: 1px solid var(--line); background: var(--bg); border-radius: 11px; padding: 11px 13px; cursor: pointer; text-align: left; color: var(--text); font-weight: 500; }
+  .fmt:hover { border-color: var(--muted); filter: none; }
+  .fmt.on { border-color: var(--accent); background: var(--accent-soft); }
+  .fmt b { display: block; font-size: 15px; }
+  .fmt span { font-size: 12.5px; color: var(--muted); }
+
+  /* progress */
+  .bar { height: 7px; background: var(--panel3); border-radius: 99px; overflow: hidden; margin: 8px 0 4px; }
+  .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--gold)); border-radius: 99px; transition: width .4s; }
+  .dl { padding: 14px 0; border-top: 1px solid var(--line); }
+  .dl:first-child { border-top: 0; padding-top: 4px; }
+  .dl .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .dl .name { font-weight: 600; font-size: 14px; }
+  .dl .meta { font-size: 12.5px; color: var(--muted); }
+
+  /* job + clips */
+  .status-line { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+  .spinner { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; color: var(--muted); font-size: 13px; }
+  pre.log { background: var(--bg); border: 1px solid var(--line); border-radius: 9px; padding: 12px; max-height: 260px; overflow: auto; font-size: 12.5px; white-space: pre-wrap; margin: 8px 0 0; }
+  .clips { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 18px; }
+  .clip { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+  .clip video { width: 100%; aspect-ratio: 9/16; max-height: 520px; background: #000; display: block; }
+  .clip .body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .clip h4 { margin: 0; font-size: 15.5px; line-height: 1.35; }
+  .rank { display: inline-block; background: var(--accent); color: #fff; border-radius: 6px; padding: 0 7px; margin-right: 6px; font-size: 12.5px; }
+  .scores { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .score { background: var(--panel2); border-radius: 8px; padding: 6px 4px; text-align: center; }
+  .score b { display: block; font-size: 18px; }
+  .score span { font-size: 10.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .score.main b { color: var(--gold); }
+  .kv { font-size: 13.5px; }
+  .kv b { color: var(--muted); font-weight: 600; }
+  .tags { color: var(--blue); font-size: 13px; }
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; padding-top: 6px; }
+  .up { font-size: 12.5px; word-break: break-all; }
+  .up.done a { color: var(--ok); }
+  .up.error { color: var(--err); }
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+
+  /* settings */
+  .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .settings-grid .card { margin: 0; }
+  .savebar { position: sticky; bottom: 0; display: flex; gap: 14px; align-items: center; padding: 14px 0; background: linear-gradient(transparent, var(--bg) 35%); margin-top: 10px; }
+
+  @media (max-width: 900px) {
+    header { height: auto; flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
+    nav { height: 40px; order: 3; width: 100%; overflow-x: auto; }
+    .chips { margin-left: 0; }
+    .layout { grid-template-columns: 1fr; }
+    aside { border-right: 0; border-bottom: 1px solid var(--line); max-height: 220px; overflow-y: auto; }
+    main, .narrow { padding: 16px; }
+    .grid2, .grid3, .grid4, .settings-grid { grid-template-columns: 1fr; }
+    .urlrow { flex-direction: column; }
+    .preview img { width: 96px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🎬 Reel<span>Maker</span></div>
+  <nav>
+    <button data-tab="reels" class="active">✨ Make Reels</button>
+    <button data-tab="download">⬇ Download Video</button>
+    <button data-tab="settings">⚙ Settings</button>
+  </nav>
+  <div class="chips" id="chips"></div>
+</header>
+
+<!-- ======================= MAKE REELS ======================= -->
+<section class="page active" id="page-reels">
+  <div class="layout">
+    <aside>
+      <h3>Your reel jobs</h3>
+      <div id="history"><div class="muted" style="font-size:13px">No jobs yet</div></div>
+    </aside>
+    <main>
+      <div class="card">
+        <h2>Make reels from a YouTube video</h2>
+        <p class="sub">AI picks the moments with the highest virality and audience size for your channel, then cuts them into captioned vertical reels.</p>
+        <form id="reelForm">
+          <label class="f">YouTube video link</label>
+          <div class="urlrow">
+            <input type="text" id="rUrl" placeholder="https://www.youtube.com/watch?v=..." required>
+            <button type="button" class="ghost" id="rCheck">Check video</button>
+          </div>
+          <div class="preview" id="rPreview"></div>
+
+          <label class="f">Your channel goal <small>— niche, target audience, tone, what viewers should feel or do (remembered)</small></label>
+          <textarea id="goal" placeholder="e.g. A personal-finance channel for Indian 22-35 year olds. Goal: grow followers with practical money lessons, mindset shifts and surprising facts. Tone: motivating, no jargon." required></textarea>
+
+          <div class="grid4">
+            <div><label class="f">Number of reels</label><input type="number" id="count" min="1" max="50" value="10"></div>
+            <div><label class="f">AI brain</label>
+              <select id="provider">
+                <option value="claude">Claude (best)</option>
+                <option value="auto">Auto (Claude → Ollama)</option>
+                <option value="ollama">Ollama (offline)</option>
+              </select>
+            </div>
+            <div><label class="f">Source quality</label>
+              <select id="rQuality"></select>
+            </div>
+            <div><label class="f">Download</label>
+              <div class="seg" id="rMode">
+                <button type="button" data-v="sections" title="Only the parts that become reels">Reel parts</button>
+                <button type="button" data-v="full" title="The whole video once">Full</button>
+              </div>
+            </div>
+          </div>
+          <div class="hint" id="qualityHint">Reels are 1080×1920. 720p is enough for most videos and uses about half the data of 1080p.</div>
+          <div class="estimate hide" id="rEstimate"></div>
+
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="autoYt"><span>Auto-post all to YouTube Shorts<small id="autoYtHint"></small></span></label>
+            <label class="check"><input type="checkbox" id="autoIg"><span>Auto-post all to Instagram Reels<small id="autoIgHint"></small></span></label>
+          </div>
+          <div class="go">
+            <button type="submit" id="goBtn">✨ Find & make reels</button>
+            <span id="formMsg" class="msg err"></span>
+          </div>
+        </form>
+      </div>
+      <div id="job"></div>
+    </main>
+  </div>
+</section>
+
+<!-- ======================= DOWNLOAD ======================= -->
+<section class="page" id="page-download">
+  <div class="narrow">
+    <div class="card">
+      <h2>Download a video</h2>
+      <p class="sub">Save any YouTube video to your PC in the quality you choose, or just its audio. Speed limits from Settings apply.</p>
+      <label class="f">YouTube video link</label>
+      <div class="urlrow">
+        <input type="text" id="dUrl" placeholder="https://www.youtube.com/watch?v=...">
+        <button type="button" id="dCheck">Show formats</button>
+      </div>
+      <div class="preview" id="dPreview"></div>
+      <div id="dFormatsWrap" style="display:none">
+        <label class="f">Choose a format <small>— sizes are estimates</small></label>
+        <div class="formats" id="dFormats"></div>
+        <div class="go">
+          <button type="button" id="dGo" disabled>⬇ Download</button>
+          <span class="muted msg" id="dLimit"></span>
+        </div>
+      </div>
+      <div class="msg err" id="dMsg" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <div class="section-title">Downloads</div>
+      <div id="dList"><div class="muted" style="font-size:13.5px">Nothing downloaded yet.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= SETTINGS ======================= -->
+<section class="page" id="page-settings">
+  <div class="narrow" style="max-width:1100px">
+    <div class="settings-grid">
+      <div class="card">
+        <h2>📶 Bandwidth & downloads</h2>
+        <p class="sub">Control how much internet data Reel Maker uses.</p>
+        <label class="f">Download mode for reels</label>
+        <select data-key="download.mode">
+          <option value="sections">Reel parts only: downloads just the clips (uses the least data)</option>
+          <option value="full">Full video: downloads everything once (more data, re-renders are instant)</option>
+        </select>
+        <div class="grid2">
+          <div>
+            <label class="f">Max resolution</label>
+            <select data-key="download.max_height" data-type="int">
+              <option value="360">360p (least data)</option><option value="480">480p</option>
+              <option value="720">720p (recommended)</option><option value="1080">1080p (sharp)</option>
+              <option value="1440">1440p</option><option value="2160">4K (most data)</option>
+            </select>
+          </div>
+          <div>
+            <label class="f">Speed limit</label>
+            <select data-key="download.rate_limit" id="rateSel">
+              <option value="">Unlimited</option><option value="250K">250 KB/s</option><option value="500K">500 KB/s</option>
+              <option value="1M">1 MB/s</option><option value="2M">2 MB/s</option><option value="5M">5 MB/s</option>
+              <option value="10M">10 MB/s</option><option value="20M">20 MB/s</option>
+            </select>
+          </div>
+          <div>
+            <label class="f">Parallel connections</label>
+            <select data-key="download.concurrent_fragments" data-type="int">
+              <option value="1">1 (gentle)</option><option value="2">2</option><option value="4">4 (faster)</option><option value="8">8 (fastest)</option>
+            </select>
+          </div>
+          <div>
+            <label class="f">Retries on network errors</label>
+            <input type="number" min="0" max="50" data-key="download.retries" data-type="int">
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" data-key="download.keep_source"><span>Keep downloaded source video<small>Off = delete it after the reels are made, to save disk space</small></span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🧠 AI & clip selection</h2>
+        <p class="sub">How reels are chosen.</p>
+        <label class="f">Default AI brain</label>
+        <select data-key="ai.provider">
+          <option value="claude">Claude (best, uses your Claude Code login)</option>
+          <option value="auto">Auto (Claude, fall back to Ollama)</option>
+          <option value="ollama">Ollama (offline, free)</option>
+        </select>
+        <div class="grid2">
+          <div><label class="f">Claude model <small>(empty = default)</small></label>
+            <select data-key="ai.claude_model"><option value="">Default</option><option value="sonnet">Sonnet (faster)</option><option value="opus">Opus (smartest)</option><option value="haiku">Haiku (fastest)</option></select>
+          </div>
+          <div><label class="f">Ollama model</label><input type="text" data-key="ai.ollama_model"></div>
+          <div><label class="f">Default reels per video</label><input type="number" min="1" max="50" data-key="clip_count" data-type="int"></div>
+          <div></div>
+          <div><label class="f">Min reel length (s)</label><input type="number" min="5" max="180" data-key="min_clip_seconds" data-type="float"></div>
+          <div><label class="f">Max reel length (s)</label><input type="number" min="10" max="180" data-key="max_clip_seconds" data-type="float"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>🎞 Reel style</h2>
+        <p class="sub">How the finished vertical videos look.</p>
+        <label class="f">Layout</label>
+        <select data-key="video.layout">
+          <option value="crop">Fill screen: crop the sides (best for one speaker)</option>
+          <option value="blur">Full frame on a blurred background (nothing gets cut off)</option>
+        </select>
+        <div class="grid2">
+          <div><label class="f">Words on screen at once</label><input type="number" min="1" max="8" data-key="video.caption_words_per_line" data-type="int"></div>
+          <div><label class="f">Caption size</label><input type="number" min="30" max="160" data-key="video.caption_font_size" data-type="int"></div>
+          <div><label class="f">Video quality</label>
+            <select data-key="video.crf" data-type="int"><option value="18">High (bigger files)</option><option value="20">Balanced</option><option value="23">Smaller files</option><option value="26">Smallest files</option></select>
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" data-key="video.captions"><span>Burn in animated captions</span></label>
+          <label class="check"><input type="checkbox" data-key="video.caption_uppercase"><span>UPPERCASE captions</span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>📤 Publishing</h2>
+        <p class="sub">Logins and tokens stay in <code>config.toml</code>; see SETUP.md.</p>
+        <div class="grid2">
+          <div><label class="f">YouTube visibility</label>
+            <select data-key="youtube.privacy_status"><option value="public">Public</option><option value="unlisted">Unlisted</option><option value="private">Private</option></select>
+          </div>
+          <div><label class="f">YouTube category</label>
+            <select data-key="youtube.category_id"><option value="22">People & Blogs</option><option value="27">Education</option><option value="24">Entertainment</option><option value="20">Gaming</option><option value="23">Comedy</option><option value="26">Howto & Style</option><option value="28">Science & Tech</option><option value="17">Sports</option><option value="10">Music</option><option value="25">News & Politics</option></select>
+          </div>
+        </div>
+        <div class="checks">
+          <label class="check"><input type="checkbox" data-key="youtube.add_shorts_tag"><span>Add #Shorts to titles</span></label>
+          <label class="check"><input type="checkbox" data-key="youtube.credit_source"><span>Credit the source video</span></label>
+          <label class="check"><input type="checkbox" data-key="instagram.share_to_feed"><span>Also show Instagram reels in the feed</span></label>
+        </div>
+      </div>
+    </div>
+    <div class="savebar">
+      <button id="saveSettings">Save settings</button>
+      <span class="msg" id="settingsMsg"></span>
+    </div>
+  </div>
+</section>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const fmtTime = (s) => { s = Math.round(s || 0); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+const fmtBytes = (b) => { if (!b) return "size unknown"; const u = ["B", "KB", "MB", "GB"]; let i = 0; while (b >= 1024 && i < 3) { b /= 1024; i++; } return (b >= 100 || i < 2 ? Math.round(b) : b.toFixed(1)) + " " + u[i]; };
+const rateLabel = (r) => !r ? "unlimited speed" : `limited to ${r.replace(/K$/i, " KB/s").replace(/M$/i, " MB/s")}`;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || r.statusText);
+  return data;
+}
+
+/* ---------------- tabs ---------------- */
+function showTab(name) {
+  $$("nav button").forEach((b) => b.classList.toggle("active", b.dataset.tab === name));
+  $$(".page").forEach((p) => p.classList.toggle("active", p.id === "page-" + name));
+  store.set("tab", name);
+  if (name === "settings") loadSettings();
+  if (name === "download") pollDownloads();
+}
+$$("nav button").forEach((b) => b.onclick = () => showTab(b.dataset.tab));
+
+/* ---------------- status chips ---------------- */
+let status = {};
+async function loadStatus() {
+  status = await api("/api/status");
+  const yt = !status.youtube_configured
+    ? `<span class="chip warn" title="Add client_id/secret to config.toml (see SETUP.md)">YouTube: not set up</span>`
+    : status.youtube_connected
+      ? `<a class="chip ok" href="/oauth/youtube/start" title="Click to reconnect">YouTube ✓</a>`
+      : `<a class="chip warn" href="/oauth/youtube/start">YouTube: connect</a>`;
+  const ig = status.instagram_configured
+    ? `<span class="chip ok">Instagram ✓</span>`
+    : `<span class="chip warn" title="Add ig_user_id/access_token to config.toml (see SETUP.md)">Instagram: not set up</span>`;
+  const d = status.download;
+  $("#chips").innerHTML = `<span class="chip" title="Download speed">📶 ${d.rate_limit ? esc(d.rate_limit) + "/s" : "no limit"}</span>${yt}${ig}<span class="chip" title="${esc(status.output_dir)}">📁 output</span>`;
+  $("#autoYtHint").textContent = status.youtube_connected ? "" : "Connect YouTube first";
+  $("#autoIgHint").textContent = status.instagram_configured ? "" : "Set up Instagram first";
+  $("#dLimit").textContent = `Speed: ${rateLabel(d.rate_limit)}, ${d.concurrent_fragments} connection(s). Change it in Settings.`;
+  if (!store.get("count")) $("#count").value = status.clip_count;
+  if (!store.get("provider")) $("#provider").value = status.provider;
+  if (!rState.mode) setMode(store.get("mode") || d.mode);
+  if (!rState.info) fillQuality(null);
+}
+
+/* ---------------- shared: check a video ---------------- */
+const infoCache = {};
+async function checkVideo(url) {
+  url = url.trim();
+  if (!url) throw new Error("Paste a YouTube link first");
+  if (!infoCache[url]) infoCache[url] = api("/api/formats?url=" + encodeURIComponent(url)).catch((e) => { delete infoCache[url]; throw e; });
+  return infoCache[url];
+}
+function previewHtml(info) {
+  const cap = info.captions
+    ? `<span class="badge ok">transcript: ${esc(info.captions.lang)}${info.captions.auto ? " (auto)" : ""}</span>`
+    : `<span class="badge warn">no transcript, can't make reels</span>`;
+  return `${info.thumbnail ? `<img src="${esc(info.thumbnail)}" alt="">` : ""}
+    <div><div class="t">${esc(info.title)}</div>
+    <div class="m">${esc(info.channel)} · ${fmtTime(info.duration)} ${cap}</div></div>`;
+}
+
+/* ---------------- make reels ---------------- */
+const rState = { info: null, mode: null };
+function setMode(m) {
+  rState.mode = m === "full" ? "full" : "sections";
+  $$("#rMode button").forEach((b) => b.classList.toggle("on", b.dataset.v === rState.mode));
+  updateEstimate();
+}
+$$("#rMode button").forEach((b) => b.onclick = () => { setMode(b.dataset.v); store.set("mode", rState.mode); });
+
+function fillQuality(info) {
+  const def = parseInt(store.get("quality") || status.download?.max_height || 1080, 10);
+  const vids = info ? info.formats.filter((f) => f.kind === "video") : [2160, 1440, 1080, 720, 480, 360].map((h) => ({ height: h, label: h + "p" }));
+  const sel = $("#rQuality");
+  const pick = vids.find((f) => f.height <= def) || vids[vids.length - 1];
+  sel.innerHTML = vids.map((f) => `<option value="${f.height}" ${pick && f.height === pick.height ? "selected" : ""}>${esc(f.label)}${f.size ? " · " + fmtBytes(f.size) : ""}</option>`).join("");
+  updateEstimate();
+}
+$("#rQuality").onchange = () => { store.set("quality", $("#rQuality").value); updateEstimate(); };
+$("#count").oninput = updateEstimate;
+
+function updateEstimate() {
+  const box = $("#rEstimate");
+  const info = rState.info;
+  const h = parseInt($("#rQuality").value, 10);
+  const f = info && info.formats.find((x) => x.kind === "video" && x.height === h);
+  if (!f || !f.size || !info.duration) { box.classList.add("hide"); return; }
+  const n = parseInt($("#count").value, 10) || 10;
+  const avg = ((status.min_clip_seconds || 20) + (status.max_clip_seconds || 60)) / 2 + 2;
+  const partBytes = f.size * Math.min(1, (n * avg) / info.duration);
+  box.classList.remove("hide");
+  box.innerHTML = rState.mode === "sections"
+    ? `📶 Estimated download: <b>~${fmtBytes(partBytes)}</b> for the reel parts, instead of ${fmtBytes(f.size)} for the full video.`
+    : `📶 Estimated download: <b>~${fmtBytes(f.size)}</b> (full video). Switch to "Reel parts" to use about ${fmtBytes(partBytes)}.`;
+}
+
+async function checkReelUrl() {
+  const url = $("#rUrl").value.trim();
+  if (!url || !url.includes("youtu")) return;
+  $("#rPreview").className = "preview show";
+  $("#rPreview").innerHTML = `<div class="spinner"></div><span class="muted">Checking video…</span>`;
+  try {
+    const info = await checkVideo(url);
+    if ($("#rUrl").value.trim() !== url) return;
+    rState.info = info;
+    $("#rPreview").innerHTML = previewHtml(info);
+    fillQuality(info);
+  } catch (e) {
+    rState.info = null;
+    $("#rPreview").innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  }
+}
+$("#rCheck").onclick = checkReelUrl;
+$("#rUrl").addEventListener("change", checkReelUrl);
+$("#rUrl").addEventListener("paste", () => setTimeout(checkReelUrl, 50));
+
+$("#reelForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("#formMsg").textContent = "";
+  const body = {
+    url: $("#rUrl").value.trim(),
+    goal: $("#goal").value.trim(),
+    count: parseInt($("#count").value, 10) || undefined,
+    provider: $("#provider").value,
+    quality: parseInt($("#rQuality").value, 10) || undefined,
+    download_mode: rState.mode,
+    auto_youtube: $("#autoYt").checked,
+    auto_instagram: $("#autoIg").checked,
+  };
+  store.set("goal", body.goal); store.set("count", String(body.count)); store.set("provider", body.provider);
+  $("#goBtn").disabled = true;
+  try {
+    const { id } = await api("/api/jobs", { method: "POST", body: JSON.stringify(body) });
+    openJob(id);
+  } catch (err) { $("#formMsg").textContent = err.message; }
+  finally { $("#goBtn").disabled = false; }
+};
+
+/* jobs */
+let currentId = null, pollTimer = null, cards = {};
+async function loadHistory() {
+  const list = await api("/api/jobs");
+  if (!list.length) return;
+  $("#history").innerHTML = list.map((j) => `
+    <div class="hist ${j.id === currentId ? "active" : ""}" data-id="${esc(j.id)}">
+      <span class="dot ${esc(j.status)}"></span>${esc(j.title || j.url)}
+      <small>${esc(j.id)} · ${j.clips} reels</small>
+    </div>`).join("");
+  $$(".hist").forEach((el) => el.onclick = () => openJob(el.dataset.id));
+}
+function openJob(id) {
+  currentId = id; cards = {};
+  $("#job").innerHTML = "";
+  loadHistory();
+  pollJob();
+}
+async function pollJob() {
+  clearTimeout(pollTimer);
+  if (!currentId) return;
+  let job;
+  try { job = await api(`/api/jobs/${currentId}`); } catch { return; }
+  renderJob(job);
+  const busy = job.status === "running" || job.clips.some((c) => c.youtube.status === "uploading" || c.instagram.status === "uploading");
+  if (busy) pollTimer = setTimeout(pollJob, 1500); else loadHistory();
+}
+function renderJob(job) {
+  if (!$("#jobHead")) {
+    $("#job").innerHTML = `
+      <div class="card" id="jobHead">
+        <div class="status-line" id="jobStatus"></div>
+        <div class="muted" id="jobMeta" style="margin-top:6px;font-size:13.5px"></div>
+        <details><summary>Progress log</summary><pre class="log" id="jobLog"></pre></details>
+      </div>
+      <div class="clips" id="clips"></div>`;
+  }
+  const running = job.status === "running";
+  const icon = running ? `<div class="spinner"></div>` : job.status === "done" ? "✅" : "⚠️";
+  $("#jobStatus").innerHTML = `${icon} <span>${esc(job.step)}</span>`;
+  const dl = job.quality ? ` · ${job.quality}p, ${job.download_mode === "full" ? "full download" : "reel parts only"}` : "";
+  $("#jobMeta").innerHTML = `${job.video.title ? `<b>${esc(job.video.title)}</b> · ` : ""}${esc(job.provider)} · ${job.count} reels${dl} · <code>output/${esc(job.id)}</code>`
+    + (job.error ? `<div class="err" style="margin-top:6px">${esc(job.error)}</div>` : "");
+  const log = $("#jobLog");
+  const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 5;
+  log.textContent = job.logs.join("\n");
+  if (atBottom) log.scrollTop = log.scrollHeight;
+  if (!job.clips.length && !running) $("#clips").innerHTML = `<div class="empty">No reels in this job.</div>`;
+  for (const c of job.clips) {
+    if (!cards[c.index]) {
+      const el = document.createElement("div");
+      el.className = "clip";
+      el.innerHTML = clipHtml(job, c);
+      $("#clips").appendChild(el);
+      cards[c.index] = el;
+      $(".copyIg", el).onclick = () => copy(`${c.idea.caption}\n\n${c.idea.hashtags.join(" ")}`, $(".copyIg", el));
+      $(".copyYt", el).onclick = () => copy(`${c.idea.youtube_title}\n\n${c.idea.youtube_description}\n\n${c.idea.hashtags.join(" ")}`, $(".copyYt", el));
+      $(".yt", el).onclick = () => upload(job.id, c.index, "youtube");
+      $(".ig", el).onclick = () => upload(job.id, c.index, "instagram");
+    }
+    const el = cards[c.index];
+    $(".upYt", el).outerHTML = upHtml("upYt", "YouTube", c.youtube);
+    $(".upIg", el).outerHTML = upHtml("upIg", "Instagram", c.instagram);
+    $(".yt", el).disabled = ["uploading", "done"].includes(c.youtube.status);
+    $(".ig", el).disabled = ["uploading", "done"].includes(c.instagram.status);
+  }
+}
+function clipHtml(job, c) {
+  const i = c.idea;
+  const src = job.video.url ? `${job.video.url}${job.video.url.includes("?") ? "&" : "?"}t=${Math.floor(i.start)}s` : "";
+  return `
+    <video src="${esc(c.video_url)}" controls preload="metadata" playsinline></video>
+    <div class="body">
+      <h4><span class="rank">#${c.index + 1}</span>${esc(i.youtube_title || i.title)}</h4>
+      <div class="scores">
+        <div class="score main"><b>${Math.round(i.overall_score)}</b><span>Overall</span></div>
+        <div class="score"><b>${Math.round(i.virality_score)}</b><span>Virality</span></div>
+        <div class="score"><b>${Math.round(i.tam_score)}</b><span>TAM</span></div>
+        <div class="score"><b>${Math.round(i.goal_fit_score)}</b><span>Goal fit</span></div>
+      </div>
+      <div class="kv"><b>Hook:</b> “${esc(i.hook)}”</div>
+      <div class="kv"><b>Why:</b> ${esc(i.why_viral)}</div>
+      <div class="kv"><b>Audience:</b> ${esc(i.target_audience)}</div>
+      <div class="kv"><b>Time:</b> ${fmtTime(i.start)} → ${fmtTime(i.end)} (${Math.round(i.end - i.start)}s)${src ? ` · <a target="_blank" href="${esc(src)}">source</a>` : ""}</div>
+      <details><summary>Instagram caption</summary><div class="kv" style="white-space:pre-wrap;margin-top:6px">${esc(i.caption)}</div></details>
+      <div class="tags">${esc(i.hashtags.join(" "))}</div>
+      <div class="actions">
+        <button class="yt">▶ YouTube</button>
+        <button class="ig">◎ Instagram</button>
+        <button class="ghost copyYt">Copy YT text</button>
+        <button class="ghost copyIg">Copy IG caption</button>
+        <a class="btn" href="${esc(c.video_url)}" download>⬇ Save</a>
+      </div>
+      <div class="upYt"></div><div class="upIg"></div>
+    </div>`;
+}
+function upHtml(cls, name, u) {
+  if (!u.status) return `<div class="${cls}"></div>`;
+  if (u.status === "done") return `<div class="${cls} up done">✅ ${name}: <a target="_blank" href="${esc(u.link)}">${esc(u.link)}</a></div>`;
+  if (u.status === "uploading") return `<div class="${cls} up muted">⏳ ${name}: uploading…</div>`;
+  return `<div class="${cls} up error">❌ ${name}: ${esc(u.message)}</div>`;
+}
+async function upload(id, idx, platform) {
+  if (platform === "youtube" && !status.youtube_connected) return flash("Connect YouTube first (top-right). See SETUP.md.");
+  if (platform === "instagram" && !status.instagram_configured) return flash("Set up Instagram in config.toml first. See SETUP.md.");
+  try { await api(`/api/jobs/${id}/clips/${idx}/upload`, { method: "POST", body: JSON.stringify({ platform }) }); }
+  catch (e) { flash(e.message); }
+  setTimeout(pollJob, 400);
+}
+function flash(msg) { $("#formMsg").textContent = msg; window.scrollTo({ top: 0, behavior: "smooth" }); }
+async function copy(text, btn) {
+  try { await navigator.clipboard.writeText(text); const t = btn.textContent; btn.textContent = "Copied ✓"; setTimeout(() => btn.textContent = t, 1200); } catch {}
+}
+
+/* ---------------- download tab ---------------- */
+const dState = { info: null, format: null };
+async function checkDownloadUrl() {
+  const url = $("#dUrl").value.trim();
+  $("#dMsg").textContent = "";
+  if (!url) { $("#dMsg").textContent = "Paste a YouTube link first"; return; }
+  $("#dPreview").className = "preview show";
+  $("#dPreview").innerHTML = `<div class="spinner"></div><span class="muted">Finding available formats…</span>`;
+  $("#dFormatsWrap").style.display = "none";
+  try {
+    const info = await checkVideo(url);
+    dState.info = info; dState.format = null;
+    $("#dPreview").innerHTML = previewHtml(info);
+    $("#dFormats").innerHTML = info.formats.map((f) => `
+      <button type="button" class="fmt" data-id="${esc(f.id)}">
+        <b>${f.kind === "audio" ? "🎵 " : "🎬 "}${esc(f.label)}</b>
+        <span>${f.kind === "video" ? "MP4 · " : ""}${f.size ? "~" + fmtBytes(f.size) : "size unknown"}</span>
+      </button>`).join("");
+    $$("#dFormats .fmt").forEach((b) => b.onclick = () => {
+      dState.format = info.formats.find((f) => f.id === b.dataset.id);
+      $$("#dFormats .fmt").forEach((x) => x.classList.toggle("on", x === b));
+      $("#dGo").disabled = false;
+    });
+    $("#dFormatsWrap").style.display = "block";
+    $("#dGo").disabled = true;
+  } catch (e) {
+    $("#dPreview").innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  }
+}
+$("#dCheck").onclick = checkDownloadUrl;
+$("#dUrl").addEventListener("keydown", (e) => { if (e.key === "Enter") checkDownloadUrl(); });
+$("#dUrl").addEventListener("paste", () => setTimeout(checkDownloadUrl, 50));
+$("#dGo").onclick = async () => {
+  if (!dState.format || !dState.info) return;
+  $("#dGo").disabled = true;
+  try {
+    await api("/api/downloads", { method: "POST", body: JSON.stringify({ url: $("#dUrl").value.trim(), format: dState.format.id, label: dState.format.label, title: dState.info.title }) });
+    pollDownloads();
+  } catch (e) { $("#dMsg").textContent = e.message; }
+  finally { $("#dGo").disabled = false; }
+};
+let dlTimer = null;
+async function pollDownloads() {
+  clearTimeout(dlTimer);
+  let list = [];
+  try { list = await api("/api/downloads"); } catch { return; }
+  if (list.length) {
+    $("#dList").innerHTML = list.map((d) => {
+      const file = d.file_name ? "/files/downloads/" + encodeURIComponent(d.file_name) : "";
+      const right = d.status === "done"
+        ? `<a class="btn" href="${esc(file)}" download>💾 Save to PC</a>`
+        : d.status === "error" ? `<span class="err" style="font-size:13px">Failed</span>` : `<span class="muted" style="font-size:13px">${Math.round(d.percent)}%</span>`;
+      const meta = d.status === "running"
+        ? [d.total && "of " + d.total, d.speed, d.eta && "ETA " + d.eta].filter(Boolean).join(" · ") || "starting…"
+        : d.status === "done" ? `Saved in <code>output/downloads</code>` : esc(d.error);
+      return `<div class="dl"><div class="top"><div><div class="name">${esc(d.title || d.url)}</div>
+        <div class="meta">${esc(d.format_label)}</div></div>${right}</div>
+        ${d.status === "running" ? `<div class="bar"><i style="width:${Math.max(2, d.percent)}%"></i></div>` : ""}
+        <div class="meta ${d.status === "error" ? "err" : ""}">${d.status === "error" ? esc(d.error) : meta}</div></div>`;
+    }).join("");
+  }
+  if (list.some((d) => d.status === "running")) dlTimer = setTimeout(pollDownloads, 1000);
+}
+
+/* ---------------- settings ---------------- */
+async function loadSettings() {
+  const s = await api("/api/settings");
+  for (const el of $$("[data-key]")) {
+    const v = s[el.dataset.key];
+    if (el.type === "checkbox") el.checked = !!v;
+    else {
+      if (el.tagName === "SELECT" && v !== null && ![...el.options].some((o) => o.value === String(v))) {
+        el.insertAdjacentHTML("beforeend", `<option value="${esc(v)}">${esc(v)} (custom)</option>`);
+      }
+      el.value = v ?? "";
+    }
+  }
+  $("#settingsMsg").textContent = "";
+}
+$("#saveSettings").onclick = async () => {
+  const body = {};
+  for (const el of $$("[data-key]")) {
+    let v = el.type === "checkbox" ? el.checked : el.value;
+    if (el.dataset.type === "int") v = parseInt(v, 10) || 0;
+    if (el.dataset.type === "float") v = parseFloat(v) || 0;
+    body[el.dataset.key] = v;
+  }
+  const msg = $("#settingsMsg");
+  try {
+    await api("/api/settings", { method: "POST", body: JSON.stringify(body) });
+    msg.className = "msg ok"; msg.textContent = "Saved ✓ Applies to the next job or download.";
+    store.set("quality", ""); store.set("mode", "");
+    rState.mode = null;
+    await loadStatus();
+  } catch (e) { msg.className = "msg err"; msg.textContent = e.message; }
+};
+
+/* ---------------- start ---------------- */
+$("#goal").value = store.get("goal") || "";
+if (store.get("count")) $("#count").value = store.get("count");
+if (store.get("provider")) $("#provider").value = store.get("provider");
+loadStatus().catch((e) => $("#formMsg").textContent = e.message);
+loadHistory().then(() => { const first = $(".hist"); if (first) openJob(first.dataset.id); });
+pollDownloads();
+showTab(store.get("tab") || "reels");
+setInterval(() => loadStatus().catch(() => {}), 20000);
+</script>
+</body>
+</html>

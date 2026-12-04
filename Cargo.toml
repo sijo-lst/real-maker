@@ -1,0 +1,23 @@
+[package]
+name = "reelmaker"
+version = "0.1.0"
+edition = "2021"
+description = "Local, free YouTube-to-Reels agent: transcript -> AI clip picking -> vertical captioned reels -> YouTube/Instagram upload"
+
+[dependencies]
+anyhow = "1"
+axum = "0.7"
+chrono = "0.4"
+clap = { version = "4", features = ["derive"] }
+open = "5"
+reqwest = { version = "0.12", features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+toml = "0.8"
+toml_edit = "0.22"
+tower-http = { version = "0.5", features = ["fs"] }
+
+[profile.release]
+opt-level = 3
+strip = true

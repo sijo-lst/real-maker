@@ -45,7 +45,7 @@ target\release\reelmaker.exe run --url "https://youtu.be/..." --goal "my channel
 | Setting | What it does |
 |---|---|
 | **Download mode: Reel parts only** (default) | Downloads only the seconds that become reels, not the whole video. Typically **5–20× less data**. Example: 2 reels from a 14-minute talk used 9 MB instead of 72 MB. |
-| **Download mode: Full video** | Downloads everything once. Uses more data, but re-making reels needs no new download. |
+| **Download mode: Full video** | Downloads the whole video once and cuts every reel from it. Uses more data. |
 | **Max resolution** | 720p is enough for most reels and uses about half the data of 1080p. Use 1080p+ only for very detailed footage. |
 | **Speed limit** | Caps download speed (e.g. 1 MB/s) so your internet stays usable for others. |
 | **Parallel connections** | 1 is gentle on the network; 4–8 is faster but uses your full bandwidth in bursts. |
